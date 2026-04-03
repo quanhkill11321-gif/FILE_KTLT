@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Text Files trong C — Kỹ Thuật Lập Trình</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --accent2: #f78166;
+    --accent3: #3fb950;
+    --accent4: #d2a8ff;
+    --accent5: #ffa657;
+    --warn: #f0883e;
+    --danger: #f85149;
+    --code-bg: #1e2430;
+    --tag-blue: rgba(88,166,255,0.12);
+    --tag-green: rgba(63,185,80,0.12);
+    --tag-orange: rgba(255,166,87,0.12);
+    --tag-red: rgba(248,81,73,0.12);
+    --tag-purple: rgba(210,168,255,0.12);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 15px;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top:0; left:0; right:0; z-index:100;
+    background: rgba(13,17,23,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px;
+  }
+  .nav-logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; color: var(--accent3);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .nav-logo span { color: var(--muted); }
+  .nav-links {
+    display: flex; gap: 4px;
+    list-style: none;
+    overflow-x: auto;
+  }
+  .nav-links a {
+    font-size: 12px; color: var(--muted); text-decoration: none;
+    padding: 5px 10px; border-radius: 6px;
+    white-space: nowrap;
+    transition: all .2s;
+  }
+  .nav-links a:hover { color: var(--text); background: var(--bg3); }
+
+  /* ── HERO ── */
+  .hero {
+    margin-top: 56px;
+    padding: 80px 24px 60px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(88,166,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--tag-blue); border: 1px solid rgba(88,166,255,0.3);
+    border-radius: 20px; padding: 4px 14px;
+    font-size: 12px; color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 24px;
+  }
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(32px, 6vw, 64px);
+    font-weight: 800; line-height: 1.1;
+    background: linear-gradient(135deg, #e6edf3 0%, #58a6ff 50%, #3fb950 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 16px;
+  }
+  .hero p {
+    color: var(--muted); font-size: 16px;
+    max-width: 560px; margin: 0 auto 40px;
+  }
+  .hero-stats {
+    display: flex; justify-content: center; gap: 32px;
+    flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800;
+    color: var(--accent);
+  }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  /* ── CONTAINER ── */
+  .container { max-width: 900px; margin: 0 auto; padding: 0 20px 80px; }
+
+  /* ── SECTION ── */
+  .section { margin-bottom: 64px; }
+
+  .section-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-num {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .num-blue { background: var(--tag-blue); color: var(--accent); border: 1px solid rgba(88,166,255,0.3); }
+  .num-green { background: var(--tag-green); color: var(--accent3); border: 1px solid rgba(63,185,80,0.3); }
+  .num-orange { background: var(--tag-orange); color: var(--accent5); border: 1px solid rgba(255,166,87,0.3); }
+  .num-purple { background: var(--tag-purple); color: var(--accent4); border: 1px solid rgba(210,168,255,0.3); }
+  .num-red { background: var(--tag-red); color: var(--danger); border: 1px solid rgba(248,81,73,0.3); }
+
+  .section-header h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px; font-weight: 700;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px; font-weight: 700;
+    color: var(--accent); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ── CODE ── */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 16px 0;
+  }
+  .code-header {
+    background: var(--bg3);
+    padding: 8px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .code-lang {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--muted);
+  }
+  .code-dots { display: flex; gap: 6px; }
+  .dot { width:10px; height:10px; border-radius:50%; }
+  .dot-r { background: #f85149; }
+  .dot-y { background: #f0883e; }
+  .dot-g { background: #3fb950; }
+  pre {
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  /* syntax colors */
+  .kw { color: #ff7b72; }     /* keywords */
+  .ty { color: #79c0ff; }     /* types */
+  .fn { color: #d2a8ff; }     /* functions */
+  .st { color: #a5d6ff; }     /* strings */
+  .cm { color: #6e7681; font-style: italic; } /* comments */
+  .nu { color: #f2cc60; }     /* numbers */
+  .va { color: #ffa657; }     /* variables */
+  .op { color: #e6edf3; }     /* operators */
+
+  /* ── GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  /* ── TABLE ── */
+  .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    background: var(--bg3); padding: 10px 14px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;
+    text-align: left; border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 10px 14px; border-bottom: 1px solid var(--border);
+    font-size: 13px; vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg3); }
+  code { 
+    font-family: 'JetBrains Mono', monospace; 
+    font-size: 12px; color: var(--accent4);
+    background: var(--bg3); padding: 1px 5px; border-radius: 4px;
+  }
+
+  /* ── BADGES / TAGS ── */
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+  }
+  .badge-blue { background: var(--tag-blue); color: var(--accent); }
+  .badge-green { background: var(--tag-green); color: var(--accent3); }
+  .badge-orange { background: var(--tag-orange); color: var(--accent5); }
+  .badge-red { background: var(--tag-red); color: var(--danger); }
+  .badge-purple { background: var(--tag-purple); color: var(--accent4); }
+
+  /* ── CALLOUT BOXES ── */
+  .callout {
+    border-radius: 10px; padding: 14px 18px;
+    margin: 16px 0; border-left: 3px solid;
+    display: flex; gap: 12px;
+  }
+  .callout-icon { font-size: 18px; flex-shrink: 0; margin-top: 2px; }
+  .callout-body { flex: 1; }
+  .callout-title { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+  .callout-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .callout.tip { background: var(--tag-green); border-color: var(--accent3); }
+  .callout.tip .callout-title { color: var(--accent3); }
+  .callout.warn { background: var(--tag-orange); border-color: var(--accent5); }
+  .callout.warn .callout-title { color: var(--accent5); }
+  .callout.danger { background: var(--tag-red); border-color: var(--danger); }
+  .callout.danger .callout-title { color: var(--danger); }
+  .callout.info { background: var(--tag-blue); border-color: var(--accent); }
+  .callout.info .callout-title { color: var(--accent); }
+  .callout.mindset { background: var(--tag-purple); border-color: var(--accent4); }
+  .callout.mindset .callout-title { color: var(--accent4); }
+
+  /* ── STEP LIST ── */
+  .steps { list-style: none; }
+  .steps li {
+    display: flex; gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .steps li:last-child { border-bottom: none; }
+  .step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--tag-blue); color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;
+    flex-shrink: 0; margin-top: 2px;
+  }
+  .step-content strong { color: var(--text); display: block; margin-bottom: 4px; }
+  .step-content span { font-size: 13px; color: var(--muted); }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow {
+    display: flex; align-items: center;
+    gap: 8px; flex-wrap: wrap;
+    padding: 16px; background: var(--bg3);
+    border-radius: 10px; margin: 12px 0;
+  }
+  .flow-box {
+    padding: 8px 14px; border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+  }
+  .flow-arrow { color: var(--muted); font-size: 18px; }
+
+  /* ── COMPARE ── */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+  @media (max-width: 560px) { .compare { grid-template-columns: 1fr; } }
+  .compare-box {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+  }
+  .compare-box h4 {
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+    margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  .compare-box ul { list-style: none; }
+  .compare-box ul li { font-size: 13px; color: var(--muted); padding: 4px 0; }
+  .compare-box ul li::before { content: '→ '; color: var(--accent); }
+
+  /* ── MISTAKE BOX ── */
+  .mistake-grid { display: grid; gap: 12px; }
+  .mistake-item {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden;
+  }
+  .mistake-header {
+    padding: 10px 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .wrong-header { background: rgba(248,81,73,0.08); border-bottom: 1px solid rgba(248,81,73,0.2); }
+  .right-header { background: rgba(63,185,80,0.08); border-bottom: 1px solid rgba(63,185,80,0.2); }
+  .mistake-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 4px;
+  }
+  .label-wrong { background: var(--tag-red); color: var(--danger); }
+  .label-right { background: var(--tag-green); color: var(--accent3); }
+
+  /* ── PROGRESS BAR ── */
+  .toc {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px 24px; margin-bottom: 48px;
+  }
+  .toc-title {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 14px;
+  }
+  .toc-links { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  @media (max-width: 480px) { .toc-links { grid-template-columns: 1fr; } }
+  .toc-link {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px; border-radius: 7px;
+    text-decoration: none; color: var(--muted); font-size: 13px;
+    transition: all .15s;
+  }
+  .toc-link:hover { background: var(--bg3); color: var(--text); }
+  .toc-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+
+  /* ── MINDSET SECTION ── */
+  .mindset-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .mindset-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px;
+  }
+  .mindset-icon { font-size: 28px; margin-bottom: 10px; }
+  .mindset-card h4 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 6px; color: var(--accent4); }
+  .mindset-card p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border); padding: 24px;
+    text-align: center; color: var(--muted); font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── SCROLL TOP ── */
+  #scrollTop {
+    position: fixed; bottom: 24px; right: 24px;
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--accent); color: var(--bg);
+    border: none; cursor: pointer; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity .3s;
+    box-shadow: 0 4px 12px rgba(88,166,255,0.4);
+  }
+  #scrollTop.visible { opacity: 1; }
+
+  p { color: var(--muted); font-size: 14px; line-height: 1.75; margin-bottom: 10px; }
+  strong { color: var(--text); }
+  ul { color: var(--muted); font-size: 14px; padding-left: 18px; }
+  ul li { margin-bottom: 5px; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <span>//</span> TextFiles.c <span>— IUH FIT</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#khai-niem">Khái niệm</a></li>
+    <li><a href="#phan-loai">Phân loại</a></li>
+    <li><a href="#truy-cap">Truy cập</a></li>
+    <li><a href="#ket-noi">Kết nối</a></li>
+    <li><a href="#ham">Hàm FILE</a></li>
+    <li><a href="#loi">Lỗi phổ biến</a></li>
+    <li><a href="#mindset">Mindset</a></li>
+    <li><a href="#tham-khao">Tham khảo</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">📂 Kỹ Thuật Lập Trình — Text Files in C</div>
+  <h1>Xử lý File<br>trong Ngôn ngữ C</h1>
+  <p>Tổng hợp toàn bộ kiến thức từ bài giảng — dành cho sinh viên năm nhất. Đọc một lần, hiểu thật sâu, không cần in.</p>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num">7</div><div class="stat-label">Chủ đề chính</div></div>
+    <div class="stat"><div class="stat-num">14</div><div class="stat-label">Hàm file quan trọng</div></div>
+    <div class="stat"><div class="stat-num">5+</div><div class="stat-label">Demo thực tế</div></div>
+    <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Lần ôn tập</div></div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- TOC -->
+  <div class="toc">
+    <div class="toc-title">📋 Nội dung bài học</div>
+    <div class="toc-links">
+      <a class="toc-link" href="#khai-niem"><span class="toc-dot" style="background:#58a6ff"></span>1. File là gì?</a>
+      <a class="toc-link" href="#phan-loai"><span class="toc-dot" style="background:#3fb950"></span>2. Phân loại file</a>
+      <a class="toc-link" href="#truy-cap"><span class="toc-dot" style="background:#ffa657"></span>3. Cách truy cập file</a>
+      <a class="toc-link" href="#ket-noi"><span class="toc-dot" style="background:#d2a8ff"></span>4. Kết nối với file</a>
+      <a class="toc-link" href="#khai-bao"><span class="toc-dot" style="background:#58a6ff"></span>5. Khai báo FILE*</a>
+      <a class="toc-link" href="#buoc"><span class="toc-dot" style="background:#3fb950"></span>6. Các bước thao tác</a>
+      <a class="toc-link" href="#ham"><span class="toc-dot" style="background:#ffa657"></span>7. Hàm File (API)</a>
+      <a class="toc-link" href="#loi"><span class="toc-dot" style="background:#f85149"></span>⚠ Lỗi phổ biến</a>
+      <a class="toc-link" href="#mindset"><span class="toc-dot" style="background:#d2a8ff"></span>🧠 Mindset</a>
+      <a class="toc-link" href="#tham-khao"><span class="toc-dot" style="background:#58a6ff"></span>📋 Bảng tham khảo</a>
+    </div>
+  </div>
+
+  <!-- SECTION 1: File là gì? -->
+  <section class="section" id="khai-niem">
+    <div class="section-header">
+      <div class="section-num num-blue">01</div>
+      <h2>File là gì?</h2>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📖 Định nghĩa</div>
+      <p>Một <strong>file</strong> là tập hợp dữ liệu hoàn chỉnh, được đặt tên, lưu trên thiết bị lưu trữ phụ (ổ cứng, USB...). Đây là đơn vị lưu trữ cơ bản giúp máy tính phân biệt các tập dữ liệu với nhau.</p>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-icon">💡</div>
+      <div class="callout-body">
+        <div class="callout-title">Tại sao cần file?</div>
+        <div class="callout-text">Biến trong RAM chỉ tồn tại khi chương trình chạy — tắt máy là mất. File lưu dữ liệu <strong>vĩnh viễn</strong> trên ổ cứng, tắt máy bật lại vẫn còn.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🖥️ File được lưu trên đĩa như thế nào?</div>
+      <div class="flow">
+        <div class="flow-box" style="color:#58a6ff">Disk (Ổ đĩa)</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box" style="color:#3fb950">Track (Rãnh)</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box" style="color:#ffa657">Sector</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box" style="color:#d2a8ff">Cluster (Vài sector)</div>
+      </div>
+      <ul>
+        <li>File <strong>không</strong> nhất thiết lưu liên tục — có thể rải rác trên nhiều cluster</li>
+        <li>Mỗi cluster chứa con trỏ trỏ đến cluster tiếp theo (như linked list!)</li>
+        <li><strong>Đơn vị cấp phát đĩa</strong> là Cluster</li>
+        <li>Dữ liệu vẫn truy cập được sau khi tắt/bật nguồn</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SECTION 2: Phân loại file -->
+  <section class="section" id="phan-loai">
+    <div class="section-header">
+      <div class="section-num num-green">02</div>
+      <h2>Phân loại File</h2>
+    </div>
+
+    <p>Đơn vị cơ bản của file là <strong>byte</strong>. File = luồng byte liên tiếp, kết thúc bằng ký tự <code>EOF</code> (End Of File).</p>
+
+    <div class="compare">
+      <div class="compare-box" style="border-color: rgba(88,166,255,0.4);">
+        <h4 style="color:#58a6ff">📄 Text File (File văn bản)</h4>
+        <ul>
+          <li>Đơn vị dữ liệu: <strong>mã ASCII của ký tự</strong></li>
+          <li>Số 260 → lưu dưới dạng '2', '6', '0' (3 byte)</li>
+          <li>Mở được bằng Notepad, VS Code...</li>
+          <li><strong>Portable</strong> — chạy trên mọi hệ thống</li>
+          <li>Dùng mode: <code>"r"</code>, <code>"w"</code>, <code>"a"</code></li>
+        </ul>
+      </div>
+      <div class="compare-box" style="border-color: rgba(255,166,87,0.4);">
+        <h4 style="color:#ffa657">⚙️ Binary File (File nhị phân)</h4>
+        <ul>
+          <li>Đơn vị dữ liệu: <strong>byte trực tiếp từ RAM</strong></li>
+          <li>Số 260 → lưu đúng 2 byte (01000001 00000100)</li>
+          <li>Không đọc được bằng text editor</li>
+          <li><strong>Hiệu quả</strong> hơn về tốc độ & kích thước</li>
+          <li>Dùng mode: <code>"rb"</code>, <code>"wb"</code>, <code>"r+b"</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔍 Minh họa: Lưu chuỗi "ABC" và số 260</div>
+      <div class="grid-2">
+        <div>
+          <p><span class="badge badge-blue">TEXT FILE</span></p>
+          <div class="code-block">
+            <div class="code-header"><div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div><span class="code-lang">binary representation</span></div>
+            <pre><span class="cm">/* "ABC" */</span>
+<span class="nu">01000001</span> <span class="cm">← 'A' (65)</span>
+<span class="nu">01000010</span> <span class="cm">← 'B' (66)</span>
+<span class="nu">01000011</span> <span class="cm">← 'C' (67)</span>
+<span class="nu">00000000</span> <span class="cm">← NULL</span>
+
+<span class="cm">/* 260 → lưu từng chữ số */</span>
+<span class="nu">00110010</span> <span class="cm">← '2' (50)</span>
+<span class="nu">00110110</span> <span class="cm">← '6' (54)</span>
+<span class="nu">00110000</span> <span class="cm">← '0' (48)</span>
+<span class="cm">/* Tổng: 7 bytes! */</span></pre>
+          </div>
+        </div>
+        <div>
+          <p><span class="badge badge-orange">BINARY FILE</span></p>
+          <div class="code-block">
+            <div class="code-header"><div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div><span class="code-lang">binary representation</span></div>
+            <pre><span class="cm">/* "ABC" */</span>
+<span class="nu">01000001</span> <span class="cm">← 'A'</span>
+<span class="nu">01000010</span> <span class="cm">← 'B'</span>
+<span class="nu">01000011</span> <span class="cm">← 'C'</span>
+<span class="nu">00000000</span> <span class="cm">← NULL</span>
+
+<span class="cm">/* 260 → đúng 2 bytes int */</span>
+<span class="nu">00000001</span> <span class="cm">← byte thấp</span>
+<span class="nu">00000100</span> <span class="cm">← byte cao</span>
+<span class="cm">/* Tổng: 6 bytes! Nhỏ hơn! */</span></pre>
+          </div>
+        </div>
+      </div>
+      <div class="callout warn" style="margin-top:12px">
+        <div class="callout-icon">⚡</div>
+        <div class="callout-body">
+          <div class="callout-title">Kết luận quan trọng</div>
+          <div class="callout-text">Text format <strong>portable</strong> hơn (dùng được mọi nơi). Binary format <strong>efficient</strong> hơn (nhanh hơn, nhỏ hơn). Bài này tập trung vào <strong>Text File</strong>.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: Cách truy cập -->
+  <section class="section" id="truy-cap">
+    <div class="section-header">
+      <div class="section-num num-orange">03</div>
+      <h2>Cách Truy Cập File</h2>
+    </div>
+
+    <div class="compare">
+      <div class="compare-box" style="border-color: rgba(63,185,80,0.4);">
+        <h4 style="color:#3fb950">⏩ Sequential Access (Tuần tự)</h4>
+        <ul>
+          <li>Đọc từ đầu đến cuối theo thứ tự</li>
+          <li>Như cuộn băng cassette</li>
+          <li>Muốn đọc record 7 → phải qua 1,2,3,4,5,6 trước</li>
+          <li><strong>Áp dụng</strong>: Đọc log, xử lý từng dòng file</li>
+        </ul>
+      </div>
+      <div class="compare-box" style="border-color: rgba(88,166,255,0.4);">
+        <h4 style="color:#58a6ff">🎯 Random Access (Ngẫu nhiên)</h4>
+        <ul>
+          <li>Nhảy trực tiếp đến vị trí bất kỳ</li>
+          <li>Như đĩa CD/DVD — click là đến ngay</li>
+          <li>Dùng hàm <code>fseek()</code> để di chuyển</li>
+          <li><strong>Áp dụng</strong>: Database, cập nhật record cụ thể</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout mindset">
+      <div class="callout-icon">🧠</div>
+      <div class="callout-body">
+        <div class="callout-title">Mindset: Hãy nghĩ file như một cuộn băng</div>
+        <div class="callout-text">Khi đọc file tuần tự, hãy hình dung có một "đầu đọc" đang chạy từ trái qua phải. Mỗi lần đọc, đầu đọc tiến lên. Hàm <code>rewind()</code> tua lại từ đầu, <code>fseek()</code> nhảy đến vị trí bất kỳ.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: Kết nối -->
+  <section class="section" id="ket-noi">
+    <div class="section-header">
+      <div class="section-num num-purple">04</div>
+      <h2>Kết Nối với File — Cấu trúc FILE</h2>
+    </div>
+
+    <p>OS quản lý hardware. Khi chương trình muốn mở file, phải <strong>thông báo với OS</strong>. OS duy trì thông tin về file đang mở để biết vị trí đầu đọc hiện tại.</p>
+
+    <div class="card">
+      <div class="card-title">🏗️ Cấu trúc FILE trong &lt;stdio.h&gt;</div>
+      <div class="code-block">
+        <div class="code-header"><div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div><span class="code-lang">C — stdio.h</span></div>
+        <pre><span class="kw">typedef struct</span> _iobuf {
+    <span class="ty">char</span>*  _ptr;      <span class="cm">/* vị trí đọc/ghi hiện tại trong buffer */</span>
+    <span class="ty">int</span>    _cnt;      <span class="cm">/* số byte còn lại trong buffer */</span>
+    <span class="ty">char</span>*  _base;     <span class="cm">/* địa chỉ đầu buffer */</span>
+    <span class="ty">int</span>    _flag;     <span class="cm">/* các cờ trạng thái (read/write/error...) */</span>
+    <span class="ty">int</span>    _file;     <span class="cm">/* file descriptor (số hiệu file trong OS) */</span>
+    <span class="ty">int</span>    _charbuf;  <span class="cm">/* buffer 1 ký tự cho ungetc() */</span>
+    <span class="ty">int</span>    _bufsiz;   <span class="cm">/* kích thước buffer */</span>
+    <span class="ty">char</span>*  _tmpfname; <span class="cm">/* tên file tạm */</span>
+} <span class="ty">FILE</span>;</pre>
+      </div>
+      <div class="callout info" style="margin-top:12px">
+        <div class="callout-icon">💡</div>
+        <div class="callout-body">
+          <div class="callout-title">Bạn không cần nhớ từng field!</div>
+          <div class="callout-text">Chỉ cần hiểu: <code>FILE*</code> là con trỏ trỏ đến một <strong>struct quản lý trạng thái file</strong>. Khi gọi <code>fopen()</code>, hàm trả về địa chỉ struct này. Mọi hàm file đều nhận <code>FILE*</code> để biết đang làm việc với file nào.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: Khai báo -->
+  <section class="section" id="khai-bao">
+    <div class="section-header">
+      <div class="section-num num-blue">05</div>
+      <h2>Khai Báo Biến FILE</h2>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div><span class="code-lang">C</span></div>
+      <pre><span class="cm">/* Cú pháp khai báo */</span>
+<span class="ty">FILE</span>* <span class="va">f</span> = <span class="kw">NULL</span>;   <span class="cm">/* luôn khởi tạo NULL — tránh dangling pointer! */</span>
+
+<span class="cm">/* Sau khi fopen() thành công: f trỏ đến file data structure */</span>
+<span class="cm">/* Nếu fopen() thất bại: f == NULL — PHẢI kiểm tra! */</span>
+<span class="va">f</span> = <span class="fn">fopen</span>(<span class="st">"data.txt"</span>, <span class="st">"r"</span>);
+<span class="kw">if</span> (<span class="va">f</span> == <span class="kw">NULL</span>) {
+    <span class="fn">printf</span>(<span class="st">"Không mở được file!\n"</span>);
+    <span class="kw">return</span> <span class="nu">1</span>;
+}</pre>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📁 Cách chỉ định đường dẫn file</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Cách viết</th><th>Ý nghĩa</th></tr></thead>
+          <tbody>
+            <tr><td><code>"f1.txt"</code></td><td>File trong thư mục hiện tại (nơi .exe chạy)</td></tr>
+            <tr><td><code>"./f1.txt"</code></td><td>Tương đương trên (dấu . = thư mục hiện tại)</td></tr>
+            <tr><td><code>"T2221/f2.txt"</code></td><td>File trong thư mục con T2221</td></tr>
+            <tr><td><code>"../f3.txt"</code></td><td>File ở thư mục cha (..</code> = lên một cấp)</td></tr>
+            <tr><td><code>"D:/T3/f4.txt"</code></td><td>Đường dẫn tuyệt đối (Windows dùng / hoặc \\)</td></tr>
+            <tr><td><code>"c:\\folder\\file.txt"</code></td><td>Dùng \\ vì \ là ký tự escape trong C</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6: Các bước -->
+  <section class="section" id="buoc">
+    <div class="section-header">
+      <div class="section-num num-green">06</div>
+      <h2>Các Bước Thao Tác File</h2>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📖 Đọc file</div>
+        <ul class="steps">
+          <li><div class="step-num">1</div><div class="step-content"><strong>Chọn file</strong><span>Xác định tên/đường dẫn file</span></div></li>
+          <li><div class="step-num">2</div><div class="step-content"><strong>Mở file</strong><span><code>fopen(name, "r")</code> — kiểm tra NULL!</span></div></li>
+          <li><div class="step-num">3</div><div class="step-content"><strong>Xác định vị trí</strong><span>Thường bắt đầu từ đầu file</span></div></li>
+          <li><div class="step-num">4</div><div class="step-content"><strong>Vòng lặp đọc</strong><span>Đọc dữ liệu → xử lý → lặp lại</span></div></li>
+          <li><div class="step-num">5</div><div class="step-content"><strong>Đóng file</strong><span><code>fclose(f)</code> — KHÔNG được quên!</span></div></li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">✏️ Ghi file</div>
+        <ul class="steps">
+          <li><div class="step-num">1</div><div class="step-content"><strong>Chọn file</strong><span>Xác định tên/đường dẫn file</span></div></li>
+          <li><div class="step-num">2</div><div class="step-content"><strong>Mở file</strong><span><code>fopen(name, "w")</code> — kiểm tra NULL!</span></div></li>
+          <li><div class="step-num">3</div><div class="step-content"><strong>Xác định vị trí</strong><span>"w" ghi từ đầu, "a" ghi cuối</span></div></li>
+          <li><div class="step-num">4</div><div class="step-content"><strong>Vòng lặp ghi</strong><span>Set dữ liệu → ghi → lặp lại</span></div></li>
+          <li><div class="step-num">5</div><div class="step-content"><strong>Đóng file</strong><span><code>fclose(f)</code> — flush buffer vào đĩa!</span></div></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout warn">
+      <div class="callout-icon">⚠️</div>
+      <div class="callout-body">
+        <div class="callout-title">QUAN TRỌNG: Vì sao phải fclose()?</div>
+        <div class="callout-text">Khi ghi file, C không ghi trực tiếp vào đĩa — dữ liệu được buffer (đệm) trong RAM. Chỉ khi <code>fclose()</code> được gọi, buffer mới được <strong>flush</strong> (đẩy) xuống đĩa và thêm ký tự EOF. Không close → dữ liệu có thể mất!</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 7: Hàm file -->
+  <section class="section" id="ham">
+    <div class="section-header">
+      <div class="section-num num-orange">07</div>
+      <h2>Các Hàm File Quan Trọng</h2>
+    </div>
+
+    <!-- fopen -->
+    <div class="card">
+      <div class="card-title">🔓 fopen() — Mở file</div>
+      <div class="code-block">
+        <div class="code-header"><div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div><span class="code-lang">C</span></div>
+        <pre><span class="ty">FILE</span>* <span class="fn">fopen</span>(<span class="ty">char</span> filename[], <span class="ty">char</span> mode[]);
+<span class="cm">/* Trả về: FILE* nếu thành công | NULL nếu thất bại */</span></pre>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Mode</th><th>Ý nghĩa</th><th>File không tồn tại?</th></tr></thead>
+          <tbody>
+            <tr><td><code>"r"</code></td><td>Chỉ đọc</td><td>Trả NULL (thất bại)</td></tr>
+            <tr><td><code>"w"</code></td><td>Ghi từ đầu (xóa nếu có)</td><td>Tạo file mới</td></tr>
+            <tr><td><code>"a"</code></td><td>Ghi vào cuối (append)</td><td>Tạo file mới</td></tr>
+            <tr><td><code>"r+"</code></td><td>Đọc + ghi</td><td>Trả NULL</td></tr>
+            <tr><td><code>"w+"</code></td><td>Ghi + đọc (xóa nếu có)</td><td>Tạo file mới</td></tr>
+            <tr><td><code>"a+"</code></td><td>Ghi cuối + đọc</td><td>Tạo file mới</td></tr>
+            <tr><td><code>"rb"</code>, <code>"wb"</code>...</td><td>Binary mode</td><td>Tương tự trên</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- fclose -->
+    <div class="card">
+      <div class="card-title">🔒 fclose() — Đóng file</div>
+      <div class="code-block">
+        <div class="code-header"><div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div><span class="code-lang">C</span></div>
+        <pre><span class="ty">int</span> <span class="fn">fclose</span>(<span class="ty">FILE</span>* fp);
+<span class="cm">/* Trả về: 0 nếu thành công | EOF (-1) nếu thất bại */</span>
+
+<span class="cm">/* Khi đóng file ghi: flush buffer + thêm EOF vào cuối */</span>
+<span class="cm">/* Khi đóng file đọc: bỏ qua buffer còn lại */</span></pre>
+      </div>
+    </div>
+
+    <!-- fgetc / fputc -->
+    <div class="card">
+      <div class="card-title">🔤 fgetc() / fputc() — Đọc/Ghi từng ký tự</div>
+      <div class="code-block">
+        <div class="code-header"><div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div><span class="code-lang">C — Đọc/ghi từng ký tự</span></div>
+        <pre><span class="ty">int</span> <span class="fn">fgetc</span>(<span class="ty">FILE</span>* fp);  <span class="cm">/* đọc 1 ký tự → trả ASCII hoặc EOF(-1) */</span>
+<span class="ty">int</span> <span class="fn">fputc</span>(<span class="ty">int</span> ch, <span class="ty">FILE</span>* fp);  <span class="cm">/* ghi 1 ký tự */</span>
+
+<span class="cm">/* ✅ Pattern in toàn bộ nội dung file */</span>
+<span class="ty">int</span> <span class="va">c</span>;
+<span class="kw">while</span> ((<span class="va">c</span> = <span class="fn">fgetc</span>(<span class="va">f</span>)) != <span class="kw">EOF</span>) {
+    <span class="fn">putchar</span>(<span class="va">c</span>);
+}</pre>
+      </div>
+    </div>
+
+    <!-- fgets / fputs -->
+    <div class="card">
+      <div class="card-title">📝 fgets() / fputs() — Đọc/Ghi từng dòng (chuỗi)</div>
+      <div class="code-block">
+        <div class="code-header"><div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div><span class="code-lang">C — Đọc/ghi chuỗi</span></div>
+        <pre><span class="cm">/* fgets: đọc tối đa (num-1) ký tự, dừng khi gặp '\n' hoặc EOF */</span>
+<span class="ty">char</span>* <span class="fn">fgets</span>(<span class="ty">char</span>* str, <span class="ty">int</span> num, <span class="ty">FILE</span>* fp);
+<span class="cm">/* Trả NULL nếu EOF hoặc lỗi. Giữ lại '\n' trong chuỗi! */</span>
+
+<span class="cm">/* fputs: ghi chuỗi, KHÔNG tự thêm '\n' */</span>
+<span class="ty">int</span>  <span class="fn">fputs</span>(<span class="ty">char</span>* str, <span class="ty">FILE</span>* fp);
+
+<span class="cm">/* ✅ Đọc từng dòng */</span>
+<span class="ty">char</span> <span class="va">line</span>[<span class="nu">201</span>];
+<span class="kw">while</span> (<span class="fn">fgets</span>(<span class="va">line</span>, <span class="kw">sizeof</span>(<span class="va">line</span>), <span class="va">f</span>) != <span class="kw">NULL</span>) {
+    <span class="fn">printf</span>(<span class="st">"%s"</span>, <span class="va">line</span>);  <span class="cm">/* line đã có '\n' rồi */</span>
+}
+
+<span class="cm">/* ✅ Ghi từng dòng (phải thêm '\n' thủ công) */</span>
+<span class="fn">fputs</span>(<span class="va">line</span>, <span class="va">f</span>);
+<span class="fn">fputs</span>(<span class="st">"\n"</span>, <span class="va">f</span>);  <span class="cm">/* fputs không tự thêm newline! */</span></pre>
+      </div>
+    </div>
+
+    <!-- fscanf / fprintf -->
+    <div class="card">
+      <div class="card-title">🔢 fscanf() / fprintf() — Đọc/Ghi số và dữ liệu có format</div>
+      <div class="code-block">
+        <div class="code-header"><div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div><span class="code-lang">C — Tương tự scanf/printf nhưng với file</span></div>
+        <pre><span class="cm">/* Giống scanf/printf nhưng thêm FILE* ở đầu */</span>
+<span class="ty">int</span> <span class="fn">fscanf</span>(<span class="ty">FILE</span>* fp, <span class="ty">char</span>* format, ListOfAddresses);
+<span class="ty">int</span> <span class="fn">fprintf</span>(<span class="ty">FILE</span>* fp, <span class="ty">char</span>* format, VarList);
+
+<span class="cm">/* ✅ Đọc số nguyên từ file */</span>
+<span class="ty">int</span> <span class="va">n</span>, <span class="va">x</span>;
+<span class="fn">fscanf</span>(<span class="va">f</span>, <span class="st">"%d"</span>, &<span class="va">n</span>);           <span class="cm">/* đọc số đầu */</span>
+<span class="kw">for</span> (<span class="ty">int</span> <span class="va">i</span>=<span class="nu">0</span>; <span class="va">i</span>&lt;<span class="va">n</span>; <span class="va">i</span>++)
+    <span class="fn">fscanf</span>(<span class="va">f</span>, <span class="st">"%d"</span>, &<span class="va">a</span>[<span class="va">i</span>]);   <span class="cm">/* đọc các phần tử */</span>
+
+<span class="cm">/* ✅ Ghi số nguyên ra file */</span>
+<span class="fn">fprintf</span>(<span class="va">f</span>, <span class="st">"%d "</span>, <span class="va">n</span>);
+<span class="kw">for</span> (<span class="ty">int</span> <span class="va">i</span>=<span class="nu">0</span>; <span class="va">i</span>&lt;<span class="va">n</span>; <span class="va">i</span>++)
+    <span class="fn">fprintf</span>(<span class="va">f</span>, <span class="st">"%d "</span>, <span class="va">a</span>[<span class="va">i</span>]);
+
+<span class="cm">/* ✅ Đọc số thực đến hết file */</span>
+<span class="ty">double</span> <span class="va">x</span>;
+<span class="kw">while</span> (<span class="fn">fscanf</span>(<span class="va">f</span>, <span class="st">"%lf"</span>, &<span class="va">x</span>) == <span class="nu">1</span>) {
+    sum += <span class="va">x</span>;  count++;
+}
+
+<span class="cm">/* ✅ Đọc dữ liệu phân cách bằng ';' */</span>
+<span class="cm">/* Format: "Name;Address;Mark" */</span>
+<span class="fn">fscanf</span>(<span class="va">f</span>, <span class="st">"%40[^;];%40[^;];%d%*c"</span>, name, addr, &mark);
+<span class="cm">/* [^;] = đọc đến khi gặp ';'  |  %*c = bỏ ký tự '\n' */</span></pre>
+      </div>
+    </div>
+
+    <!-- rewind, ftell, fseek -->
+    <div class="card">
+      <div class="card-title">⏪ rewind() / ftell() / fseek() — Di chuyển vị trí đọc</div>
+      <div class="code-block">
+        <div class="code-header"><div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div><span class="code-lang">C — Điều hướng vị trí trong file</span></div>
+        <pre><span class="kw">void</span> <span class="fn">rewind</span>(<span class="ty">FILE</span>* fp);           <span class="cm">/* tua về đầu file */</span>
+<span class="ty">long</span> <span class="fn">ftell</span>(<span class="ty">FILE</span>* fp);             <span class="cm">/* lấy vị trí hiện tại (bytes từ đầu) */</span>
+<span class="ty">int</span>  <span class="fn">fseek</span>(<span class="ty">FILE</span>* fp, <span class="ty">long</span> offset, <span class="ty">int</span> fromPos);
+
+<span class="cm">/* fromPos có 3 giá trị: */</span>
+<span class="cm">/* SEEK_SET (0): từ ĐẦU file */</span>
+<span class="cm">/* SEEK_CUR (1): từ VỊ TRÍ HIỆN TẠI */</span>
+<span class="cm">/* SEEK_END (2): từ CUỐI file */</span>
+
+<span class="cm">/* Ví dụ demo 7: */</span>
+<span class="fn">fseek</span>(<span class="va">f</span>, -<span class="nu">5</span>, SEEK_CUR);   <span class="cm">/* lùi 5 byte từ vị trí hiện tại */</span>
+<span class="fn">fseek</span>(<span class="va">f</span>, -<span class="nu">10</span>, SEEK_END);  <span class="cm">/* 10 byte trước cuối file */</span>
+<span class="fn">fseek</span>(<span class="va">f</span>, <span class="nu">10</span>, SEEK_SET);   <span class="cm">/* byte thứ 10 từ đầu file */</span></pre>
+      </div>
+    </div>
+
+    <!-- rename/remove -->
+    <div class="card">
+      <div class="card-title">🗑️ rename() / remove() — Đổi tên và Xóa file</div>
+      <div class="code-block">
+        <div class="code-header"><div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div><span class="code-lang">C</span></div>
+        <pre><span class="cm">/* Lưu ý: file phải ĐÓNG trước khi rename/remove! */</span>
+<span class="fn">rename</span>(<span class="st">"old.txt"</span>, <span class="st">"new.txt"</span>);
+<span class="fn">remove</span>(<span class="st">"old.txt"</span>);</pre>
+      </div>
+    </div>
+
+    <!-- Full example -->
+    <div class="card">
+      <div class="card-title">💻 Ví dụ hoàn chỉnh: Đọc và ghi file</div>
+      <div class="code-block">
+        <div class="code-header"><div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div><span class="code-lang">C — Template chuẩn</span></div>
+        <pre><span class="kw">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="ty">int</span> <span class="fn">main</span>() {
+    <span class="ty">FILE</span>* <span class="va">f</span> = <span class="kw">NULL</span>;
+    <span class="ty">int</span> <span class="va">a</span>[<span class="nu">100</span>], <span class="va">n</span> = <span class="nu">0</span>;
+
+    <span class="cm">/* ─── ĐỌC FILE ─── */</span>
+    <span class="va">f</span> = <span class="fn">fopen</span>(<span class="st">"input.txt"</span>, <span class="st">"r"</span>);
+    <span class="kw">if</span> (<span class="va">f</span> == <span class="kw">NULL</span>) {        <span class="cm">/* BẮT BUỘC kiểm tra */</span>
+        <span class="fn">printf</span>(<span class="st">"Lỗi mở file!\n"</span>);
+        <span class="kw">return</span> <span class="nu">1</span>;
+    }
+    <span class="fn">fscanf</span>(<span class="va">f</span>, <span class="st">"%d"</span>, &<span class="va">n</span>);    <span class="cm">/* đọc số phần tử */</span>
+    <span class="kw">for</span> (<span class="ty">int</span> <span class="va">i</span>=<span class="nu">0</span>; <span class="va">i</span>&lt;<span class="va">n</span>; <span class="va">i</span>++)
+        <span class="fn">fscanf</span>(<span class="va">f</span>, <span class="st">"%d"</span>, &<span class="va">a</span>[<span class="va">i</span>]);
+    <span class="fn">fclose</span>(<span class="va">f</span>);               <span class="cm">/* BẮT BUỘC đóng file */</span>
+    <span class="va">f</span> = <span class="kw">NULL</span>;                <span class="cm">/* tránh dangling pointer */</span>
+
+    <span class="cm">/* ... xử lý dữ liệu ... */</span>
+
+    <span class="cm">/* ─── GHI FILE ─── */</span>
+    <span class="va">f</span> = <span class="fn">fopen</span>(<span class="st">"output.txt"</span>, <span class="st">"w"</span>);
+    <span class="kw">if</span> (<span class="va">f</span> == <span class="kw">NULL</span>) {
+        <span class="fn">printf</span>(<span class="st">"Lỗi tạo file!\n"</span>);
+        <span class="kw">return</span> <span class="nu">1</span>;
+    }
+    <span class="fn">fprintf</span>(<span class="va">f</span>, <span class="st">"%d "</span>, <span class="va">n</span>);
+    <span class="kw">for</span> (<span class="ty">int</span> <span class="va">i</span>=<span class="nu">0</span>; <span class="va">i</span>&lt;<span class="va">n</span>; <span class="va">i</span>++)
+        <span class="fn">fprintf</span>(<span class="va">f</span>, <span class="st">"%d "</span>, <span class="va">a</span>[<span class="va">i</span>]);
+    <span class="fn">fclose</span>(<span class="va">f</span>);
+    <span class="va">f</span> = <span class="kw">NULL</span>;
+
+    <span class="kw">return</span> <span class="nu">0</span>;
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION: Lỗi phổ biến -->
+  <section class="section" id="loi">
+    <div class="section-header">
+      <div class="section-num num-red">⚠</div>
+      <h2>Lỗi Phổ Biến Sinh Viên Năm Nhất</h2>
+    </div>
+
+    <div class="mistake-grid">
+
+      <div class="mistake-item">
+        <div class="mistake-header wrong-header">
+          <span class="mistake-label label-wrong">❌ SAI</span>
+          <span style="font-size:13px; color:var(--muted)">Không kiểm tra fopen() == NULL</span>
+        </div>
+        <div class="code-block" style="border:none; border-radius:0; margin:0;">
+          <pre><span class="ty">FILE</span>* <span class="va">f</span> = <span class="fn">fopen</span>(<span class="st">"data.txt"</span>, <span class="st">"r"</span>);
+<span class="cm">/* Đọc luôn → CRASH nếu file không tồn tại! */</span>
+<span class="fn">fscanf</span>(<span class="va">f</span>, <span class="st">"%d"</span>, &<span class="va">x</span>);</pre>
+        </div>
+        <div class="mistake-header right-header">
+          <span class="mistake-label label-right">✅ ĐÚNG</span>
+        </div>
+        <div class="code-block" style="border:none; border-radius:0; margin:0;">
+          <pre><span class="ty">FILE</span>* <span class="va">f</span> = <span class="fn">fopen</span>(<span class="st">"data.txt"</span>, <span class="st">"r"</span>);
+<span class="kw">if</span> (<span class="va">f</span> == <span class="kw">NULL</span>) {
+    <span class="fn">printf</span>(<span class="st">"Không mở được file!\n"</span>);
+    <span class="kw">return</span> <span class="nu">1</span>;
+}
+<span class="fn">fscanf</span>(<span class="va">f</span>, <span class="st">"%d"</span>, &<span class="va">x</span>);</pre>
+        </div>
+      </div>
+
+      <div class="mistake-item">
+        <div class="mistake-header wrong-header">
+          <span class="mistake-label label-wrong">❌ SAI</span>
+          <span style="font-size:13px; color:var(--muted)">Quên đóng file → dữ liệu mất, resource leak</span>
+        </div>
+        <div class="code-block" style="border:none; border-radius:0; margin:0;">
+          <pre><span class="ty">FILE</span>* <span class="va">f</span> = <span class="fn">fopen</span>(<span class="st">"out.txt"</span>, <span class="st">"w"</span>);
+<span class="fn">fprintf</span>(<span class="va">f</span>, <span class="st">"Hello"</span>);
+<span class="cm">/* Quên fclose(f) → "Hello" có thể không ghi vào đĩa! */</span>
+<span class="kw">return</span> <span class="nu">0</span>;</pre>
+        </div>
+        <div class="mistake-header right-header">
+          <span class="mistake-label label-right">✅ ĐÚNG</span>
+        </div>
+        <div class="code-block" style="border:none; border-radius:0; margin:0;">
+          <pre><span class="ty">FILE</span>* <span class="va">f</span> = <span class="fn">fopen</span>(<span class="st">"out.txt"</span>, <span class="st">"w"</span>);
+<span class="kw">if</span> (<span class="va">f</span> == <span class="kw">NULL</span>) { <span class="kw">return</span> <span class="nu">1</span>; }
+<span class="fn">fprintf</span>(<span class="va">f</span>, <span class="st">"Hello"</span>);
+<span class="fn">fclose</span>(<span class="va">f</span>);   <span class="cm">/* flush buffer + thêm EOF */</span>
+<span class="va">f</span> = <span class="kw">NULL</span>;    <span class="cm">/* tránh dangling pointer */</span>
+<span class="kw">return</span> <span class="nu">0</span>;</pre>
+        </div>
+      </div>
+
+      <div class="mistake-item">
+        <div class="mistake-header wrong-header">
+          <span class="mistake-label label-wrong">❌ SAI</span>
+          <span style="font-size:13px; color:var(--muted)">Mở mode "w" thay vì "a" — xóa mất dữ liệu cũ</span>
+        </div>
+        <div class="code-block" style="border:none; border-radius:0; margin:0;">
+          <pre><span class="cm">/* Muốn thêm dòng vào file đã có nội dung */</span>
+<span class="ty">FILE</span>* <span class="va">f</span> = <span class="fn">fopen</span>(<span class="st">"log.txt"</span>, <span class="st">"w"</span>);
+<span class="cm">/* "w" XÓA toàn bộ nội dung cũ! */</span></pre>
+        </div>
+        <div class="mistake-header right-header">
+          <span class="mistake-label label-right">✅ ĐÚNG</span>
+        </div>
+        <div class="code-block" style="border:none; border-radius:0; margin:0;">
+          <pre><span class="cm">/* Dùng "a" để ghi tiếp vào cuối file */</span>
+<span class="ty">FILE</span>* <span class="va">f</span> = <span class="fn">fopen</span>(<span class="st">"log.txt"</span>, <span class="st">"a"</span>);
+<span class="cm">/* "a" giữ nội dung cũ, thêm vào cuối */</span></pre>
+        </div>
+      </div>
+
+      <div class="mistake-item">
+        <div class="mistake-header wrong-header">
+          <span class="mistake-label label-wrong">❌ SAI</span>
+          <span style="font-size:13px; color:var(--muted)">fputs không tự thêm '\n' — dữ liệu dính nhau</span>
+        </div>
+        <div class="code-block" style="border:none; border-radius:0; margin:0;">
+          <pre><span class="fn">fputs</span>(<span class="st">"Dòng 1"</span>, <span class="va">f</span>);
+<span class="fn">fputs</span>(<span class="st">"Dòng 2"</span>, <span class="va">f</span>);
+<span class="cm">/* File chứa: "Dòng 1Dòng 2" — dính liền! */</span></pre>
+        </div>
+        <div class="mistake-header right-header">
+          <span class="mistake-label label-right">✅ ĐÚNG</span>
+        </div>
+        <div class="code-block" style="border:none; border-radius:0; margin:0;">
+          <pre><span class="fn">fputs</span>(<span class="st">"Dòng 1"</span>, <span class="va">f</span>);
+<span class="fn">fputs</span>(<span class="st">"\n"</span>, <span class="va">f</span>);     <span class="cm">/* thêm newline thủ công */</span>
+<span class="fn">fputs</span>(<span class="st">"Dòng 2"</span>, <span class="va">f</span>);
+<span class="fn">fputs</span>(<span class="st">"\n"</span>, <span class="va">f</span>);
+<span class="cm">/* Hoặc dùng: fprintf(f, "%s\n", line); */</span></pre>
+        </div>
+      </div>
+
+      <div class="mistake-item">
+        <div class="mistake-header wrong-header">
+          <span class="mistake-label label-wrong">❌ SAI</span>
+          <span style="font-size:13px; color:var(--muted)">Dùng '\' thay vì '/' hoặc '\\' trong đường dẫn</span>
+        </div>
+        <div class="code-block" style="border:none; border-radius:0; margin:0;">
+          <pre><span class="fn">fopen</span>(<span class="st">"C:\folder\file.txt"</span>, <span class="st">"r"</span>);
+<span class="cm">/* \f = form feed, \t = tab → SALANH đường dẫn! */</span></pre>
+        </div>
+        <div class="mistake-header right-header">
+          <span class="mistake-label label-right">✅ ĐÚNG</span>
+        </div>
+        <div class="code-block" style="border:none; border-radius:0; margin:0;">
+          <pre><span class="fn">fopen</span>(<span class="st">"C:/folder/file.txt"</span>, <span class="st">"r"</span>);  <span class="cm">/* / */</span>
+<span class="fn">fopen</span>(<span class="st">"C:\\folder\\file.txt"</span>, <span class="st">"r"</span>); <span class="cm">/* \\ */</span></pre>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- SECTION: Mindset -->
+  <section class="section" id="mindset">
+    <div class="section-header">
+      <div class="section-num num-purple">🧠</div>
+      <h2>Mindset — Cách Tư Duy Đúng Khi Làm File</h2>
+    </div>
+
+    <div class="mindset-cards">
+      <div class="mindset-card">
+        <div class="mindset-icon">🎯</div>
+        <h4>FILE* là "chìa khóa"</h4>
+        <p>Hãy nghĩ <code>FILE*</code> như chìa khóa phòng. <code>fopen()</code> = lấy chìa. <code>fclose()</code> = trả chìa. Không trả → resource leak. Chìa sai (NULL) → crash.</p>
+      </div>
+      <div class="mindset-card">
+        <div class="mindset-icon">📍</div>
+        <h4>File có "đầu đọc"</h4>
+        <p>Mỗi file đang mở có một "đầu đọc" (file pointer). Đọc xong một ký tự, đầu đọc tiến lên 1. Dùng <code>rewind()</code> hoặc <code>fseek()</code> để di chuyển.</p>
+      </div>
+      <div class="mindset-card">
+        <div class="mindset-icon">🔄</div>
+        <h4>Pattern "Open → Loop → Close"</h4>
+        <p>Mọi thao tác file đều theo pattern: mở → kiểm tra NULL → vòng lặp đọc/ghi → đóng. Nhớ pattern này là nhớ 90% file handling.</p>
+      </div>
+      <div class="mindset-card">
+        <div class="mindset-icon">⚡</div>
+        <h4>Xử lý mọi dữ liệu trong 1 lần mở</h4>
+        <p>File I/O chậm hơn RAM rất nhiều. Hãy đọc/ghi tất cả dữ liệu cần thiết trong <strong>một lần mở file duy nhất</strong>. Tránh mở/đóng file nhiều lần.</p>
+      </div>
+      <div class="mindset-card">
+        <div class="mindset-icon">🛡️</div>
+        <h4>Defensive Programming</h4>
+        <p>Luôn kiểm tra <code>fopen() != NULL</code> trước khi dùng. File có thể không tồn tại, bị khóa, hoặc đĩa đầy. Code tốt xử lý mọi trường hợp lỗi.</p>
+      </div>
+      <div class="mindset-card">
+        <div class="mindset-icon">📊</div>
+        <h4>File = dữ liệu có cấu trúc</h4>
+        <p>Mỗi file text có <strong>format riêng</strong>. Hiểu format trước khi đọc: dữ liệu ngăn cách bằng gì? ';' hay space? Cần format string fscanf() phù hợp.</p>
+      </div>
+    </div>
+
+    <div class="callout mindset" style="margin-top:24px">
+      <div class="callout-icon">💬</div>
+      <div class="callout-body">
+        <div class="callout-title">Câu hỏi tự kiểm tra — Bạn đã hiểu chưa?</div>
+        <div class="callout-text">
+          1. Sự khác biệt giữa <code>"w"</code> và <code>"a"</code> là gì? Khi nào dùng cái nào?<br>
+          2. Tại sao <code>fgets()</code> giữ lại ký tự <code>'\n'</code> nhưng <code>fputs()</code> không tự thêm?<br>
+          3. Nếu <code>fopen()</code> thất bại và bạn tiếp tục dùng con trỏ đó, điều gì xảy ra?<br>
+          4. Khi nào cần dùng <code>rewind()</code>? Cho ví dụ thực tế.<br>
+          5. Tại sao xử lý file I/O chậm hơn xử lý mảng trong RAM?
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION: Tham khảo nhanh -->
+  <section class="section" id="tham-khao">
+    <div class="section-header">
+      <div class="section-num num-blue">📋</div>
+      <h2>Bảng Tham Khảo Nhanh</h2>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Mục đích</th>
+            <th>Hàm (stdio.h)</th>
+            <th>Trả về khi thất bại</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Mở file</td><td><code>FILE* fopen(fname, mode)</code></td><td><code>NULL</code></td></tr>
+          <tr><td>Đóng file</td><td><code>int fclose(FILE*)</code></td><td><code>EOF (-1)</code></td></tr>
+          <tr><td>Đọc 1 ký tự</td><td><code>int fgetc(FILE*)</code></td><td><code>EOF (-1)</code></td></tr>
+          <tr><td>Ghi 1 ký tự</td><td><code>int fputc(char, FILE*)</code></td><td><code>EOF (-1)</code></td></tr>
+          <tr><td>Đọc chuỗi/dòng</td><td><code>char* fgets(str, n, FILE*)</code></td><td><code>NULL</code></td></tr>
+          <tr><td>Ghi chuỗi</td><td><code>int fputs(str, FILE*)</code></td><td><code>EOF (-1)</code></td></tr>
+          <tr><td>Đọc có format</td><td><code>int fscanf(FILE*, format, ...)</code></td><td><code>0 hoặc EOF</code></td></tr>
+          <tr><td>Ghi có format</td><td><code>int fprintf(FILE*, format, ...)</code></td><td><code>&lt; 0</code></td></tr>
+          <tr><td>Kiểm tra EOF</td><td><code>int feof(FILE*)</code></td><td>—</td></tr>
+          <tr><td>Tua về đầu</td><td><code>void rewind(FILE*)</code></td><td>—</td></tr>
+          <tr><td>Lấy vị trí hiện tại</td><td><code>long ftell(FILE*)</code></td><td><code>-1L</code></td></tr>
+          <tr><td>Di chuyển vị trí</td><td><code>int fseek(FILE*, offset, fromPos)</code></td><td><code>!= 0</code></td></tr>
+          <tr><td>Đổi tên file</td><td><code>rename(oldName, newName)</code></td><td><code>!= 0</code></td></tr>
+          <tr><td>Xóa file</td><td><code>remove(filename)</code></td><td><code>!= 0</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top: 24px">
+      <div class="card">
+        <div class="card-title">📊 So sánh Standard I/O vs File I/O</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Kiểu dữ liệu</th><th>Standard I/O</th><th>File I/O</th></tr></thead>
+            <tbody>
+              <tr><td><code>int</code></td><td><code>getchar()</code></td><td><code>fgetc(fp)</code></td></tr>
+              <tr><td><code>int</code></td><td><code>putchar(ch)</code></td><td><code>fputc(ch, fp)</code></td></tr>
+              <tr><td><code>char*</code></td><td><code>gets(str)</code></td><td><code>fgets(str, max, fp)</code></td></tr>
+              <tr><td><code>int</code></td><td><code>puts(str)</code></td><td><code>fputs(str, fp)</code></td></tr>
+              <tr><td><code>int</code></td><td><code>scanf(format, ...)</code></td><td><code>fscanf(fp, format, ...)</code></td></tr>
+              <tr><td><code>int</code></td><td><code>printf(format, ...)</code></td><td><code>fprintf(fp, format, ...)</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout tip" style="margin-top:12px">
+          <div class="callout-icon">💡</div>
+          <div class="callout-body">
+            <div class="callout-title">Quy tắc nhớ nhanh</div>
+            <div class="callout-text">Hàm file = hàm I/O thông thường + thêm chữ <strong>'f'</strong> ở đầu + thêm tham số <strong>FILE*</strong>. Ví dụ: <code>printf</code> → <code>fprintf(fp, ...)</code>, <code>scanf</code> → <code>fscanf(fp, ...)</code></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div style="margin-bottom:6px">📂 Text Files in C — Kỹ Thuật Lập Trình · FIT - IUH</div>
+  <div style="color:var(--border)">Tổng hợp từ bài giảng của Khang Q.H. Vo (M.Sc.) · Dành cho sinh viên năm nhất</div>
+</footer>
+
+<button id="scrollTop" onclick="window.scrollTo({top:0, behavior:'smooth'})" title="Lên đầu">↑</button>
+
+<script>
+  const btn = document.getElementById('scrollTop');
+  window.addEventListener('scroll', () => {
+    btn.classList.toggle('visible', window.scrollY > 400);
+  });
+</script>
+</body>
+</html>
